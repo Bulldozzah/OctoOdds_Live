@@ -1,13 +1,15 @@
-import { Menu, Smartphone, UserPlus, LogIn, LogOut, User } from "lucide-react";
+import { CreditCard, Menu, Smartphone, UserPlus, LogIn, LogOut, User } from "lucide-react";
 import { toast } from "sonner";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
+import { SALE_PLAN } from "@/lib/supabase";
 import { useMobileSidebar } from "@/components/layout/AppShell";
+import { AccessBadge } from "@/components/layout/AccessBadge";
 
 export function Header() {
   const navigate = useNavigate();
   const openMobile = useMobileSidebar();
-  const { user, profile, loading, signOut } = useAuth();
+  const { user, profile, loading, tier, signOut } = useAuth();
 
   return (
     <header className="sticky top-0 z-40">
@@ -37,6 +39,12 @@ export function Header() {
                   <User className="h-4 w-4" />
                   <span className="max-w-[12rem] truncate">{profile?.full_name || user.email}</span>
                 </span>
+                <AccessBadge />
+                {tier === "free" && (
+                  <Link to="/pay" className="btn-cta h-9 px-3 text-xs">
+                    <CreditCard className="h-4 w-4" /> Pay · ${SALE_PLAN.price}
+                  </Link>
+                )}
                 <button
                   onClick={() =>
                     void signOut().then(() => navigate({ to: "/login", replace: true }))

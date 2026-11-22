@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase, hasPaidAccess, type Profile } from "./supabase";
+import type { Tier } from "./access";
 
 interface AuthValue {
   session: Session | null;
@@ -14,6 +15,8 @@ interface AuthValue {
   isSuperuser: boolean;
   /** Paywall off, or admin/superuser, or an active paid subscription. */
   hasAccess: boolean;
+  /** "full" when hasAccess, otherwise the limited free tier. */
+  tier: Tier;
   /** Global app_settings flag. Fail-closed: true until it loads and if it can't be read. */
   paywallEnabled: boolean;
   refreshProfile: () => Promise<void>;
@@ -107,6 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfileError(null);
   }, []);
 
+  const hasAccess = !paywallEnabled || hasPaidAccess(profile);
+
   const value: AuthValue = {
     session,
     user: session?.user ?? null,
@@ -115,7 +120,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     profileError,
     isAdmin: profile?.role === "admin",
     isSuperuser: profile?.role === "superuser",
-    hasAccess: !paywallEnabled || hasPaidAccess(profile),
+    hasAccess,
+    tier: hasAccess ? "full" : "free",
     paywallEnabled,
     refreshProfile,
     refreshSettings: loadSettings,

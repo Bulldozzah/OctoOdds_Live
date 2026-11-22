@@ -30,7 +30,7 @@ function ScannerPage() {
   return (
     <AppShell>
       <Header />
-      <ProtectedRoute>
+      <ProtectedRoute allowFree>
         <Scanner />
       </ProtectedRoute>
     </AppShell>

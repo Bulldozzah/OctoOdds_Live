@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/lib/auth";
+import { FREE_LIMITS, untilText } from "@/lib/access";
+import { useCalcAllowance } from "@/lib/use-access";
 import { deletePlan, fetchPlans, insertPlan, updatePlan } from "@/lib/plans-db";
 import {
   EVENT_LETTERS,
@@ -92,6 +94,9 @@ const initialTabs = (): Record<number, TabState> => ({
 
 export function CoverCalculator() {
   const { user } = useAuth();
+  const allowance = useCalcAllowance();
+  const maxEvents = allowance.free ? FREE_LIMITS.maxEvents : 4;
+  const noCalcs = allowance.free && allowance.left === 0;
   const [count, setCount] = useState(1);
   const [tabs, setTabs] = useState<Record<number, TabState>>(initialTabs);
   const [plans, setPlans] = useState<SavedPlan[]>([]);
@@ -135,6 +140,12 @@ export function CoverCalculator() {
   const applyHandoff = (h: CalculatorHandoff) => {
     if (h.events.length < 1 || h.events.length > 4) return;
     const n = h.events.length;
+    if (n > maxEvents) {
+      toast.error("Full access needed", {
+        description: `Free accounts can calculate up to ${maxEvents} events; this combo has ${n}.`,
+      });
+      return;
+    }
     const base = defaultTab(n);
     const odds = deriveScenarioOdds(
       h.events.map((e) => ({ W: num(e.W), D: num(e.D), L: num(e.L) })),
@@ -284,8 +295,13 @@ export function CoverCalculator() {
     return hasStakeable && budget > 0;
   };
 
-  const balance = () => needOdds() && setStakes(balanceProfitStakes(calcRows, budget, tax));
+  const balance = () =>
+    needOdds() && allowance.tryUse() && setStakes(balanceProfitStakes(calcRows, budget, tax));
   const turbo = () => {
+    if (allowance.free) {
+      toast.error("Turbo is part of full access");
+      return;
+    }
     if (!needOdds()) return;
     if (!calcRows.some((r) => isStakeable(r) && r.unlikely)) {
       toast.error("Tick Unlikely on at least one row", {
@@ -307,6 +323,7 @@ export function CoverCalculator() {
       setLimitHit(true);
       return;
     }
+    if (!allowance.tryUse()) return;
     setStakes(balanceWinStakes(calcRows, winTarget));
   };
   const stepWin = (dir: 1 | -1) => {
@@ -327,6 +344,7 @@ export function CoverCalculator() {
       });
       return;
     }
+    if (!allowance.tryUse()) return;
     const { excluded, stakes } = applyCoverPlan(calcRows, budget, tax, chosenPlan.index);
     update((t) => ({
       rows: t.rows.map((r, i) => ({
@@ -369,6 +387,10 @@ export function CoverCalculator() {
 
   const save = async () => {
     if (!user || saving) return;
+    if (allowance.free) {
+      toast.error("Saving plans is part of full access");
+      return;
+    }
     if (result.totalStaked <= 0) {
       toast.error("Add stakes before saving");
       return;
@@ -517,13 +539,19 @@ export function CoverCalculator() {
           />
           <button
             onClick={() => void save()}
-            disabled={saving}
-            className="btn-cta h-9 px-3 text-xs disabled:opacity-60"
+            disabled={saving || allowance.free}
+            title={allowance.free ? "Saving plans is part of full access" : undefined}
+            className="btn-cta h-9 px-3 text-xs disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {editing ? "Update" : "Save"}
           </button>
-          <button onClick={exportPdf} className="btn-ghost-header h-9 px-3 text-xs">
+          <button
+            onClick={exportPdf}
+            disabled={allowance.free}
+            title={allowance.free ? "PDF export is part of full access" : undefined}
+            className="btn-ghost-header h-9 px-3 text-xs disabled:opacity-50"
+          >
             <FileDown className="h-4 w-4" /> Export PDF
           </button>
           <button onClick={reset} className="btn-ghost-header h-9 px-3 text-xs">
@@ -537,7 +565,20 @@ export function CoverCalculator() {
         <aside className="min-w-0 space-y-3">
           {/* Setup */}
           <div className="space-y-1.5 rounded-md border bg-muted/50 p-2.5">
-            <p className="text-xs font-bold uppercase text-secondary-foreground">Setup</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase text-secondary-foreground">Setup</p>
+              {allowance.free && (
+                <span
+                  className="rounded bg-gold/25 px-1.5 py-0.5 text-[10px] font-bold uppercase text-secondary-foreground"
+                  title="Free accounts: Calculate, Balance and Balance win each count; a slot frees 24 hours after it was used"
+                >
+                  {allowance.left} of {allowance.limit} calculations left
+                  {allowance.left === 0 && allowance.nextAt
+                    ? ` · next in ${untilText(allowance.nextAt, Date.now())}`
+                    : " · 24h"}
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap items-end gap-2">
               <Field label="Teams" className="min-w-0 flex-1">
                 <Select
@@ -553,8 +594,9 @@ export function CoverCalculator() {
                   </SelectTrigger>
                   <SelectContent>
                     {[1, 2, 3, 4].map((n) => (
-                      <SelectItem key={n} value={String(n)}>
+                      <SelectItem key={n} value={String(n)} disabled={n > maxEvents}>
                         {n} {n === 1 ? "event" : "events"} · {3 ** n} scenarios
+                        {n > maxEvents && " · full access"}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -620,7 +662,7 @@ export function CoverCalculator() {
                   </Select>
                   <button
                     onClick={calculateCover}
-                    disabled={!chosenPlan}
+                    disabled={!chosenPlan || noCalcs}
                     className="btn-cta h-9 shrink-0 px-3 text-xs disabled:opacity-50"
                   >
                     Calculate
@@ -749,7 +791,8 @@ export function CoverCalculator() {
               </div>
               <button
                 onClick={applyWin}
-                className="btn-cta order-2 ml-auto h-9 w-24 shrink-0 text-xs sm:order-3"
+                disabled={noCalcs}
+                className="btn-cta order-2 ml-auto h-9 w-24 shrink-0 text-xs disabled:opacity-50 sm:order-3"
               >
                 Balance
               </button>
@@ -793,15 +836,21 @@ export function CoverCalculator() {
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={balance}
-                className="btn-cta h-9 flex-1 px-3 text-xs"
+                disabled={noCalcs}
+                className="btn-cta h-9 flex-1 px-3 text-xs disabled:opacity-50"
                 title="Same profit on every included row"
               >
                 Balance
               </button>
               <button
                 onClick={turbo}
-                className="btn-cta h-9 flex-1 px-3 text-xs"
-                title="Unlikely rows get money back only; the rest share the budget"
+                disabled={allowance.free}
+                className="btn-cta h-9 flex-1 px-3 text-xs disabled:opacity-50"
+                title={
+                  allowance.free
+                    ? "Turbo is part of full access"
+                    : "Unlikely rows get money back only; the rest share the budget"
+                }
               >
                 Turbo
               </button>

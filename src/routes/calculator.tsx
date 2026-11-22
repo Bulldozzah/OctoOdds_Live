@@ -30,7 +30,7 @@ function CalculatorPage() {
   return (
     <AppShell>
       <Header />
-      <ProtectedRoute>
+      <ProtectedRoute allowFree>
         <CoverCalculator />
       </ProtectedRoute>
     </AppShell>

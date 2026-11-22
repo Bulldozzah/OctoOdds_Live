@@ -147,14 +147,17 @@ function SampleBanner() {
           Made-up data, read-only. Nothing here is live and nothing can be changed or saved.
         </p>
       </div>
-      {loading ? null : hasAccess ? (
-        <Link to="/calculator" className="btn-cta h-9 px-4 text-xs">
-          Open the calculator
-        </Link>
-      ) : user ? (
-        <span className="max-w-xs text-xs text-header-muted">
-          Your account is signed in — subscribe to unlock live odds and your own plans.
-        </span>
+      {loading ? null : user ? (
+        <>
+          <Link to="/calculator" className="btn-cta h-9 px-4 text-xs">
+            Open the calculator
+          </Link>
+          {!hasAccess && (
+            <span className="max-w-xs text-xs text-header-muted">
+              Free access: limited calculator and 3 scans. Full access unlocks everything.
+            </span>
+          )}
+        </>
       ) : (
         <Link to="/login" className="btn-cta h-9 px-4 text-xs">
           Log in

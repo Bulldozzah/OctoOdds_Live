@@ -6,7 +6,7 @@
  */
 export const DOC = {
   title: "OctoOdds — Terms, Policies & Legal Information",
-  updated: "Last updated: 7 November 2026",
+  updated: "Last updated: 21 November 2026",
   contact: "OctoOdds · support@octoodds.com",
   policies: [
     {
@@ -40,6 +40,7 @@ export const DOC = {
           title: "Subscription: one month, one payment",
           body: [
             "The only plan we sell is 1 Month of access for a single payment of $5 (or the local-currency equivalent shown at payment).",
+            "Every registered account can also use a limited free tier at no charge: the Calculator up to 2 times in any 24 hours (up to 2 events, without saving plans), and 3 live Scanner scans of one football league each, at most one every 24 hours. The 3 free scans start again after each paid month. Other tools are shown but locked until you pay.",
             "Access starts when your payment is confirmed and lasts for one calendar month from that moment. It does not renew automatically and we never charge you again without you choosing to pay again.",
             "When the month ends, paid features lock until you choose to buy another month. Your account and saved data remain.",
             "We may change the price or features for future purchases. A change never affects a month you have already paid for.",
@@ -166,7 +167,7 @@ export const DOC = {
             "Account details: your full name, email address and password. The password is handled by our authentication provider and stored only in protected, hashed form. We cannot read it.",
             "Proof of agreement: the date and version of the Terms you accepted at sign-up.",
             "Subscription status: whether you have paid, which month, and when it started and ends.",
-            "Payment record: a payment reference, amount, status and date. The mobile number you pay from goes to the payment provider to request your approval and is not used for anything else. We do not receive or store card numbers, PINs or bank logins.",
+            "Payment record: a payment reference, amount, status, date and the last four digits of the number you paid from. The full mobile number you pay from goes to the payment provider to request your approval and is not used for anything else. We do not receive or store card numbers, PINs or bank logins.",
             "What you create: the plans, teams, odds, stakes and results you save in the calculator and bet tracker.",
             "Basic technical data: like most websites, our hosting records your IP address, browser type, pages requested and the time, for security and fixing faults.",
             "We do not ask for your date of birth, address, identity documents or bank details, and we do not knowingly collect data from anyone under 18.",

@@ -32,7 +32,7 @@ import {
   type SubscriptionPlan,
 } from "@/lib/supabase";
 
-const FILTERS = ["unpaid", "paid", "all"] as const;
+const FILTERS = ["free", "full", "all"] as const;
 type Filter = (typeof FILTERS)[number];
 const ROLES: ProfileRole[] = ["user", "superuser", "admin"];
 
@@ -48,7 +48,7 @@ const date = (iso: string) =>
 export function Admin() {
   const { user } = useAuth();
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [filter, setFilter] = useState<Filter>("unpaid");
+  const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -117,11 +117,11 @@ export function Admin() {
   const q = search.trim().toLowerCase();
   const counts: Record<Filter, number> = {
     all: profiles.length,
-    paid: profiles.filter((p) => hasPaidAccess(p)).length,
-    unpaid: profiles.filter((p) => !hasPaidAccess(p)).length,
+    full: profiles.filter((p) => hasPaidAccess(p)).length,
+    free: profiles.filter((p) => !hasPaidAccess(p)).length,
   };
   const visible = profiles.filter((p) => {
-    if (filter !== "all" && hasPaidAccess(p) !== (filter === "paid")) return false;
+    if (filter !== "all" && hasPaidAccess(p) !== (filter === "full")) return false;
     return !q || `${p.full_name ?? ""} ${p.email ?? ""}`.toLowerCase().includes(q);
   });
 
@@ -134,7 +134,8 @@ export function Admin() {
               <ShieldCheck className="h-5 w-5 text-cta" /> <span className="text-cta">Members</span>
             </h1>
             <p className="text-xs text-header-muted">
-              Grant paid access, set super users and manage roles. Shared with OctoOdds.
+              Search a member to grant or revoke full access, set super users and manage roles.
+              Shared with OctoOdds.
             </p>
           </div>
           <input
@@ -274,7 +275,7 @@ function MemberRow({
       {p.role === "user" && (
         <div className="flex flex-wrap items-center gap-2 border-t bg-muted/50 px-4 py-2.5">
           <span className="text-[11px] font-semibold uppercase text-muted-foreground">
-            {paid ? "Extend / change:" : "Grant access:"}
+            {paid ? "Extend / change full access:" : "Grant full access:"}
           </span>
           {SUBSCRIPTION_PLANS.map((s) => (
             <button
@@ -354,19 +355,19 @@ function PaywallCard() {
                 freeMode ? "bg-destructive/15 text-destructive" : "bg-up/15 text-up"
               }`}
             >
-              {freeMode ? "Free access — paywall off" : "Payment required"}
+              {freeMode ? "Open to all — full function" : "Free + full tiers"}
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
             {freeMode
-              ? "Everyone who signs in can use OctoOdds without paying."
-              : "Unpaid users can't use the tools. Members who paid keep access."}
+              ? "Everyone who signs in gets full function without paying."
+              : "Unpaid users get the limited free tier. Members with full access keep everything."}
           </p>
         </div>
       </div>
       <div className="flex items-center gap-2">
         <span className="text-[11px] font-bold uppercase text-muted-foreground">
-          {freeMode ? "Paywall off" : "Paywall on"}
+          {freeMode ? "Open to all" : "Free + full"}
         </span>
         <Switch
           checked={paywallEnabled}
@@ -380,12 +381,12 @@ function PaywallCard() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {freeMode ? "Re-enable the paywall?" : "Enable free access for everyone?"}
+              {freeMode ? "Go back to free + full tiers?" : "Open the app to everyone?"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {freeMode
-                ? "Unpaid users lose access to the tools. Members who already paid keep it — paid status is stored on each profile and is never wiped by this switch."
-                : "Every registered user can use the whole app without paying — useful for promos and free trials. This applies to OctoOdds too. You can switch the paywall back on here at any time."}
+                ? "Unpaid users drop to the free tier (2 calculations per 24 hours, 3 scans until they pay; other tools greyed out). Members with full access keep it — paid status is stored on each profile and is never wiped by this switch."
+                : "Every registered user gets full function without paying — useful for promos and trials. This applies to OctoOdds too. You can switch back to free + full tiers here at any time."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -396,7 +397,7 @@ function PaywallCard() {
                 freeMode ? "" : "bg-destructive text-destructive-foreground hover:bg-destructive/90"
               }
             >
-              {freeMode ? "Yes, enable paywall" : "Yes, free access"}
+              {freeMode ? "Yes, free + full tiers" : "Yes, open to all"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -425,8 +426,8 @@ function AccessBadge({ paid, noPayNeeded }: { paid: boolean; noPayNeeded: boolea
   const [label, cls] = noPayNeeded
     ? ["free access", "bg-up/15 text-up"]
     : paid
-      ? ["paid", "bg-up/15 text-up"]
-      : ["unpaid", "bg-gold/25 text-secondary-foreground"];
+      ? ["full access", "bg-up/15 text-up"]
+      : ["free tier", "bg-gold/25 text-secondary-foreground"];
   return (
     <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${cls}`}>{label}</span>
   );

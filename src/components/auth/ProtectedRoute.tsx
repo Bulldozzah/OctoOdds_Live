@@ -3,13 +3,14 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { SALE_PLAN } from "@/lib/supabase";
+import { FREE_LIMITS } from "@/lib/access";
 
 /**
  * Gates a page by auth state and paid access (same rules as OctoOdds):
  *   1. still loading     -> spinner, decide nothing
  *   2. no signed-in user -> /login
  *   3. profile failed    -> retry / sign out
- *   4. no paid access    -> subscription notice
+ *   4. no paid access    -> the page greyed out under a Pay banner (unless allowFree)
  *
  * The redirect runs in an effect because the app is server-rendered: the
  * server has no session, and redirecting during render would bounce every
@@ -18,8 +19,11 @@ import { SALE_PLAN } from "@/lib/supabase";
 export function ProtectedRoute({
   children,
   requireAdmin = false,
+  allowFree = false,
 }: {
   children: ReactNode;
+  /** Open to free-tier accounts too (the page limits them itself). */
+  allowFree?: boolean;
   /** Admin-only page: everyone else is sent to the Calculator. */
   requireAdmin?: boolean;
 }) {
@@ -49,28 +53,37 @@ export function ProtectedRoute({
     );
   }
   if (!profile) return <RouteSpinner />;
-  if (!hasAccess) {
-    return (
-      <Notice
-        title="Subscription required"
-        text={`Your account is active but not yet unlocked. Access is one month for $${SALE_PLAN.price}, paid once, non-refundable and never auto-renewed — it opens once your payment is confirmed.`}
-        onPrimary={() => void refreshProfile()}
-        primary="Refresh status"
-        onSecondary={() => void signOut().then(() => navigate({ to: "/login", replace: true }))}
-        footer={
-          <div className="flex flex-col gap-1">
-            <Link to="/sample" className="text-xs font-semibold text-primary underline">
-              Browse the read-only sample meanwhile
-            </Link>
-            <Link to="/refunds" className="text-[11px] text-muted-foreground underline">
-              Refunds &amp; cancellation policy
-            </Link>
-          </div>
-        }
-      />
-    );
-  }
+  if (!hasAccess && !allowFree) return <LockedPreview>{children}</LockedPreview>;
   return <>{children}</>;
+}
+
+/**
+ * A full-access page shown to a free account: visible so people can see what
+ * they would get, but greyed out and inert (no clicks, no focus) under a banner
+ * with the Pay button.
+ */
+function LockedPreview({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative">
+      <div className="mx-auto max-w-[1600px] px-2 pt-3 sm:px-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-md border border-gold bg-gold/15 px-4 py-3">
+          <Lock className="h-5 w-5 shrink-0 text-gold" />
+          <p className="mr-auto min-w-0 text-sm text-secondary-foreground">
+            <b>This tool is part of full access.</b> Free accounts get the Calculator (
+            {FREE_LIMITS.calcsPer24h} calculations every 24 hours) and {FREE_LIMITS.scansTotal}{" "}
+            Scanner scans. Full access is {SALE_PLAN.name.toLowerCase()} for ${SALE_PLAN.price},
+            paid once, never auto-renewed.
+          </p>
+          <Link to="/pay" className="btn-cta h-9 px-4 text-xs">
+            Pay · ${SALE_PLAN.price}
+          </Link>
+        </div>
+      </div>
+      <div inert aria-hidden className="pointer-events-none select-none opacity-45 grayscale">
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export function RouteSpinner() {

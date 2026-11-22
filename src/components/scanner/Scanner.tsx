@@ -73,6 +73,8 @@ import {
 import { sendToCalculator, type SavedPlan } from "@/lib/calculator-plans";
 import { fetchPlans } from "@/lib/plans-db";
 import { useAuth } from "@/lib/auth";
+import { FREE_LIMITS, untilText } from "@/lib/access";
+import { useFreeScans } from "@/lib/use-access";
 import { ComboCard, fmtDay, hhmm } from "./ComboCard";
 
 const PAGE = 30;
@@ -117,8 +119,11 @@ function allocateAcrossLeagues(games: Game[], limit: number): Game[] {
 
 export function Scanner() {
   const navigate = useNavigate();
-  const { session } = useAuth();
+  const { session, tier } = useAuth();
   const token = session?.access_token ?? "";
+  const free = tier === "free";
+  const freeScans = useFreeScans();
+  const verdict = freeScans.verdict;
   const [s, setS] = useState<ScannerState>(defaultScannerState);
   const [ready, setReady] = useState(false);
   const [now, setNow] = useState(0);
@@ -150,6 +155,13 @@ export function Scanner() {
   useEffect(() => {
     if (ready) storeScannerState(s);
   }, [s, ready]);
+  // The free tier scans one football league at a time; a saved date-mode or
+  // other-sport setting from a full account is folded back.
+  useEffect(() => {
+    if (!ready || !free) return;
+    if (s.mode !== "league" || s.sport !== "soccer")
+      setS((p) => ({ ...p, mode: "league", sport: "soccer", leagueId: "", leagueIds: [] }));
+  }, [ready, free, s.mode, s.sport]);
 
   // The league list is free (no credits), but a token rotation must not
   // re-request it, so the token is read through a ref.
@@ -427,6 +439,7 @@ export function Scanner() {
       toast.error("Pick a league first");
       return;
     }
+    if (free && kind === "force") return;
     if (s.mode === "date") {
       if (!s.date || s.date < today) {
         toast.error("Pick today or a later date", {
@@ -447,6 +460,10 @@ export function Scanner() {
       });
       return;
     }
+    if (free && verdict && !verdict.ok) {
+      toast.error(freeScanBlockedText(verdict));
+      return;
+    }
     setBusy(true);
     try {
       if (s.mode === "league") await scanLeague(kind === "force");
@@ -455,6 +472,7 @@ export function Scanner() {
       toast.error("Scan failed", { description: (e as Error).message });
     } finally {
       setBusy(false);
+      void freeScans.refresh();
     }
   };
 
@@ -512,6 +530,8 @@ export function Scanner() {
               <button
                 key={m}
                 onClick={() => set({ mode: m })}
+                disabled={free && m === "date"}
+                title={free && m === "date" ? "Date scans are part of full access" : undefined}
                 className={`h-8 rounded px-3 text-xs font-bold uppercase ${
                   s.mode === m
                     ? "bg-cta text-cta-foreground"
@@ -646,7 +666,7 @@ export function Scanner() {
                 <Select
                   value={s.sport}
                   onValueChange={(v) => set({ sport: v, leagueId: "", leagueIds: [] })}
-                  disabled={!hasKey}
+                  disabled={!hasKey || free}
                 >
                   <SelectTrigger className="h-9 bg-card font-semibold">
                     <SelectValue />
@@ -742,7 +762,7 @@ export function Scanner() {
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => void runScan("scan")}
-                  disabled={busy || !hasKey}
+                  disabled={busy || !hasKey || (free && verdict?.ok === false)}
                   className="btn-cta h-9 flex-1 px-3 text-xs disabled:opacity-50"
                 >
                   {busy ? (
@@ -754,8 +774,12 @@ export function Scanner() {
                 </button>
                 <button
                   onClick={() => void runScan("force")}
-                  disabled={busy || !hasKey}
-                  title="Ignore the shared cache and read the feed again — always spends credits"
+                  disabled={busy || !hasKey || free}
+                  title={
+                    free
+                      ? "Force rescan is part of full access"
+                      : "Ignore the shared cache and read the feed again — always spends credits"
+                  }
                   className="flex h-9 items-center gap-1 rounded-md border border-input px-3 text-xs font-bold uppercase text-secondary-foreground hover:bg-muted disabled:opacity-50"
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> Force
@@ -769,6 +793,19 @@ export function Scanner() {
                   <Database className="h-3.5 w-3.5" /> Demo
                 </button>
               </div>
+              {free && (
+                <p className="rounded-md bg-gold/20 px-2 py-1.5 text-[11px] text-secondary-foreground">
+                  <b>Free account:</b> {FREE_LIMITS.scansTotal} live scans until you pay, one every{" "}
+                  {FREE_LIMITS.scanGapHours} hours, one football league each. Demo is unlimited.{" "}
+                  {verdict ? (
+                    verdict.ok ? (
+                      <b>{verdict.left} left — ready now.</b>
+                    ) : (
+                      <b>{freeScanBlockedText(verdict)}</b>
+                    )
+                  ) : null}
+                </p>
+              )}
               <p className="text-[11px] text-muted-foreground">
                 ~{creditCost} credit{creditCost === 1 ? "" : "s"} per live scan. Repeat scans within
                 3 minutes are served from cache for free.
@@ -1009,6 +1046,14 @@ export function Scanner() {
       </div>
     </main>
   );
+}
+
+function freeScanBlockedText(
+  v: { ok: false; reason: "lifetime" } | { ok: false; reason: "cooldown"; nextAt: number },
+): string {
+  return v.reason === "lifetime"
+    ? `All ${FREE_LIMITS.scansTotal} free scans used. Pay for full access to keep scanning.`
+    : `Next free scan in ${untilText(v.nextAt, Date.now())}.`;
 }
 
 function Field({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {

@@ -16,12 +16,14 @@ import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as EdgeRouteImport } from './routes/edge'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyBetsRouteImport } from './routes/my-bets'
+import { Route as PayRouteImport } from './routes/pay'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as SampleRouteImport } from './routes/sample'
 import { Route as ScannerRouteImport } from './routes/scanner'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as ApiZoykCallbackRouteImport } from './routes/api/zoyk-callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +60,11 @@ const MyBetsRoute = MyBetsRouteImport.update({
   path: '/my-bets',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PayRoute = PayRouteImport.update({
+  id: '/pay',
+  path: '/pay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -88,6 +95,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiZoykCallbackRoute = ApiZoykCallbackRouteImport.update({
+  id: '/api/zoyk-callback',
+  path: '/api/zoyk-callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -97,12 +109,14 @@ export interface FileRoutesByFullPath {
   '/edge': typeof EdgeRoute
   '/login': typeof LoginRoute
   '/my-bets': typeof MyBetsRoute
+  '/pay': typeof PayRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/sample': typeof SampleRoute
   '/scanner': typeof ScannerRoute
   '/stats': typeof StatsRoute
   '/terms': typeof TermsRoute
+  '/api/zoyk-callback': typeof ApiZoykCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -112,12 +126,14 @@ export interface FileRoutesByTo {
   '/edge': typeof EdgeRoute
   '/login': typeof LoginRoute
   '/my-bets': typeof MyBetsRoute
+  '/pay': typeof PayRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/sample': typeof SampleRoute
   '/scanner': typeof ScannerRoute
   '/stats': typeof StatsRoute
   '/terms': typeof TermsRoute
+  '/api/zoyk-callback': typeof ApiZoykCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -128,12 +144,14 @@ export interface FileRoutesById {
   '/edge': typeof EdgeRoute
   '/login': typeof LoginRoute
   '/my-bets': typeof MyBetsRoute
+  '/pay': typeof PayRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/sample': typeof SampleRoute
   '/scanner': typeof ScannerRoute
   '/stats': typeof StatsRoute
   '/terms': typeof TermsRoute
+  '/api/zoyk-callback': typeof ApiZoykCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -145,12 +163,14 @@ export interface FileRouteTypes {
     | '/edge'
     | '/login'
     | '/my-bets'
+    | '/pay'
     | '/privacy'
     | '/refunds'
     | '/sample'
     | '/scanner'
     | '/stats'
     | '/terms'
+    | '/api/zoyk-callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -160,12 +180,14 @@ export interface FileRouteTypes {
     | '/edge'
     | '/login'
     | '/my-bets'
+    | '/pay'
     | '/privacy'
     | '/refunds'
     | '/sample'
     | '/scanner'
     | '/stats'
     | '/terms'
+    | '/api/zoyk-callback'
   id:
     | '__root__'
     | '/'
@@ -175,12 +197,14 @@ export interface FileRouteTypes {
     | '/edge'
     | '/login'
     | '/my-bets'
+    | '/pay'
     | '/privacy'
     | '/refunds'
     | '/sample'
     | '/scanner'
     | '/stats'
     | '/terms'
+    | '/api/zoyk-callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -191,12 +215,14 @@ export interface RootRouteChildren {
   EdgeRoute: typeof EdgeRoute
   LoginRoute: typeof LoginRoute
   MyBetsRoute: typeof MyBetsRoute
+  PayRoute: typeof PayRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundsRoute: typeof RefundsRoute
   SampleRoute: typeof SampleRoute
   ScannerRoute: typeof ScannerRoute
   StatsRoute: typeof StatsRoute
   TermsRoute: typeof TermsRoute
+  ApiZoykCallbackRoute: typeof ApiZoykCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -250,6 +276,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MyBetsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pay': {
+      id: '/pay'
+      path: '/pay'
+      fullPath: '/pay'
+      preLoaderRoute: typeof PayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -292,6 +325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/zoyk-callback': {
+      id: '/api/zoyk-callback'
+      path: '/api/zoyk-callback'
+      fullPath: '/api/zoyk-callback'
+      preLoaderRoute: typeof ApiZoykCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -303,12 +343,14 @@ const rootRouteChildren: RootRouteChildren = {
   EdgeRoute: EdgeRoute,
   LoginRoute: LoginRoute,
   MyBetsRoute: MyBetsRoute,
+  PayRoute: PayRoute,
   PrivacyRoute: PrivacyRoute,
   RefundsRoute: RefundsRoute,
   SampleRoute: SampleRoute,
   ScannerRoute: ScannerRoute,
   StatsRoute: StatsRoute,
   TermsRoute: TermsRoute,
+  ApiZoykCallbackRoute: ApiZoykCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

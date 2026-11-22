@@ -16,7 +16,8 @@
 //    turns cost-per-user into cost-per-interval.
 
 import { createServerOnlyFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { FREE_LIMITS, untilText } from "./access";
 import {
   ALL_SPORTS,
   SCAN_SPORTS,
@@ -113,7 +114,14 @@ async function cached<T>(
  * runs under their row-level-security policies — no service_role key involved
  * and no privileges widened.
  */
-export async function assertApprovedUser(accessToken: string): Promise<void> {
+export interface Access {
+  /** Supabase client acting as the caller, for per-user RPCs. */
+  client: SupabaseClient;
+  /** Full access (paywall off, admin/superuser, or paid). Otherwise the free tier. */
+  full: boolean;
+}
+
+export async function resolveAccess(accessToken: string): Promise<Access> {
   if (!accessToken) throw new Error("Sign in to use the scanner.");
 
   const url = import.meta.env["VITE_SUPABASE_URL"] as string | undefined;
@@ -140,9 +148,40 @@ export async function assertApprovedUser(accessToken: string): Promise<void> {
   const notExpired =
     !profile?.subscription_expires_at ||
     new Date(profile.subscription_expires_at).getTime() > Date.now();
-  const hasAccess =
-    role === "admin" || role === "superuser" || (Boolean(profile?.is_paid) && notExpired);
-  if (!hasAccess) throw new Error("Your subscription is not active — choose a plan to continue.");
+  // The admin paywall switch. Fail-closed: if it can't be read, the paywall is on.
+  const { data: setting } = await client
+    .from("app_settings")
+    .select("bool_value")
+    .eq("key", "paywall_enabled")
+    .single();
+  const paywallOn = setting ? Boolean(setting.bool_value) : true;
+  const full =
+    !paywallOn ||
+    role === "admin" ||
+    role === "superuser" ||
+    (Boolean(profile?.is_paid) && notExpired);
+  return { client, full };
+}
+
+/**
+ * Spends one of a free account's lifetime scans (one per 24 hours). The rule
+ * lives in a database function so the count can't be edited from the browser.
+ * It runs before the upstream call, so a scan that fails at the feed still
+ * counts — a refund the caller could trigger would be a refund users could abuse.
+ */
+export async function consumeFreeScan(client: SupabaseClient): Promise<void> {
+  const { data, error } = await client.rpc("consume_free_scan", {
+    max_scans: FREE_LIMITS.scansTotal,
+    cooldown_hours: FREE_LIMITS.scanGapHours,
+  });
+  if (error) throw new Error("Free scans aren't available yet — please try again later.");
+  const r = data as { allowed: boolean; reason?: string; next_at?: string };
+  if (r.allowed) return;
+  throw new Error(
+    r.reason === "lifetime"
+      ? `You've used all ${FREE_LIMITS.scansTotal} free scans. Pay for full access to keep scanning.`
+      : `Your next free scan opens in ${untilText(new Date(r.next_at ?? Date.now()).getTime(), Date.now())}.`,
+  );
 }
 
 const apiError = async (res: Response): Promise<string> => {

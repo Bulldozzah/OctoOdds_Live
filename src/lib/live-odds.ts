@@ -219,17 +219,25 @@ export interface OddsRequest {
 const leaguesFn = createServerFn({ method: "POST" })
   .inputValidator((d: { accessToken: string; sport?: string }) => d)
   .handler(async ({ data }) => {
-    const { loadLeagues, assertApprovedUser } = await import("./odds-server");
-    await assertApprovedUser(data.accessToken);
+    const { loadLeagues, resolveAccess } = await import("./odds-server");
+    // The league list is free to read, so the free tier may load it too.
+    await resolveAccess(data.accessToken);
     return loadLeagues(data.sport ?? "soccer");
   });
 
 const oddsFn = createServerFn({ method: "POST" })
   .inputValidator((d: OddsRequest) => d)
   .handler(async ({ data }) => {
-    const { loadLeagueOdds, assertApprovedUser } = await import("./odds-server");
-    // The proxy holds a paid key, so only signed-in, paid accounts may spend it.
-    await assertApprovedUser(data.accessToken);
+    const { loadLeagueOdds, resolveAccess, consumeFreeScan } = await import("./odds-server");
+    // The proxy holds a paid key, so only signed-in accounts may spend it, and
+    // free accounts get a small football-only allowance.
+    const access = await resolveAccess(data.accessToken);
+    if (!access.full) {
+      if (data.refresh) throw new Error("Force rescan is part of full access.");
+      if (!data.sportKey.startsWith("soccer_"))
+        throw new Error("Free accounts can scan football leagues only.");
+      await consumeFreeScan(access.client);
+    }
     return loadLeagueOdds(
       data.sportKey,
       data.regions,

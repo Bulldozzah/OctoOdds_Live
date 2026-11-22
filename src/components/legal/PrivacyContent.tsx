@@ -56,9 +56,10 @@ export function PrivacyContent() {
               and ends.
             </>,
             <>
-              <b>Payment record:</b> a payment reference, amount, status and date. The mobile number
-              you pay from goes to the payment provider to request your approval and is not used for
-              anything else. We do not receive or store card numbers, PINs or bank logins.
+              <b>Payment record:</b> a payment reference, amount, status, date and the last four
+              digits of the number you paid from. The full mobile number you pay from goes to the
+              payment provider to request your approval and is not used for anything else. We do not
+              receive or store card numbers, PINs or bank logins.
             </>,
             <>
               <b>What you create:</b> the plans, teams, odds, stakes and results you save in the

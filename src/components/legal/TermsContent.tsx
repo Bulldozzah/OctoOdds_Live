@@ -55,6 +55,7 @@ export function TermsContent() {
               The only plan we sell is <b>{SALE_PLAN.name}</b> of access for a single payment of{" "}
               <b>${SALE_PLAN.price}</b> (or the local-currency equivalent shown at payment).
             </>,
+            "Every registered account can also use a limited free tier at no charge: the Calculator up to 2 times in any 24 hours (up to 2 events, without saving plans), and 3 live Scanner scans of one football league each, at most one every 24 hours. The 3 free scans start again after each paid month. Other tools are shown but locked until you pay.",
             "Access starts when your payment is confirmed and lasts for one calendar month from that moment. It does not renew automatically and we never charge you again without you choosing to pay again.",
             "When the month ends, paid features lock until you choose to buy another month. Your account and saved data remain.",
             "We may change the price or features for future purchases. A change never affects a month you have already paid for.",

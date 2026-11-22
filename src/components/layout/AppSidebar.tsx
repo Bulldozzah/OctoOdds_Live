@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Gauge,
   Info,
+  Lock,
   LogOut,
   Radar,
   ShieldCheck,
@@ -19,9 +20,9 @@ import { cn } from "@/lib/utils";
 const items = [
   { title: "Calculator", url: "/calculator", icon: Calculator },
   { title: "Scanner", url: "/scanner", icon: Radar },
-  { title: "Edge", url: "/edge", icon: Gauge },
-  { title: "My Bets", url: "/my-bets", icon: Ticket },
-  { title: "Stats", url: "/stats", icon: BarChart3 },
+  { title: "Edge", url: "/edge", icon: Gauge, fullOnly: true },
+  { title: "My Bets", url: "/my-bets", icon: Ticket, fullOnly: true },
+  { title: "Stats", url: "/stats", icon: BarChart3, fullOnly: true },
   // Only rendered for administrators — see `visible` below.
   { title: "Admin", url: "/admin", icon: ShieldCheck, adminOnly: true },
 ] as const;
@@ -51,11 +52,14 @@ export function AppSidebar({
       : isSuperuser
         ? "Super user"
         : hasAccess
-          ? "Member"
-          : "Payment required";
+          ? "Full access"
+          : "Free access";
 
   // Hiding the link is presentation only — /admin is guarded by ProtectedRoute
   // and by row-level security on the profiles table.
+  // Free accounts still see every tool; the full-only ones open greyed out.
+  const locked = (item: (typeof items)[number]) =>
+    !!user && !hasAccess && "fullOnly" in item && item.fullOnly;
   const visible = items.filter((item) => !("adminOnly" in item && item.adminOnly) || isAdmin);
 
   return (
@@ -107,6 +111,12 @@ export function AppSidebar({
             >
               <item.icon className="h-5 w-5 shrink-0" />
               {open && item.title}
+              {open && locked(item) && (
+                <Lock
+                  className="ml-auto h-3.5 w-3.5 shrink-0 opacity-70"
+                  aria-label="Full access"
+                />
+              )}
             </button>
           );
         })}

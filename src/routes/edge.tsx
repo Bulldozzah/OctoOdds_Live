@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Header } from "@/components/betting/Header";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppShell } from "@/components/layout/AppShell";
 import { Edge } from "@/components/edge/Edge";
 
@@ -29,7 +30,9 @@ function EdgePage() {
   return (
     <AppShell>
       <Header />
-      <Edge />
+      <ProtectedRoute>
+        <Edge />
+      </ProtectedRoute>
     </AppShell>
   );
 }
