@@ -10,6 +10,7 @@ import {
   LogOut,
   Radar,
   ShieldCheck,
+  Sparkles,
   Ticket,
   X,
 } from "lucide-react";
@@ -21,6 +22,7 @@ const items = [
   { title: "Calculator", url: "/calculator", icon: Calculator },
   { title: "Scanner", url: "/scanner", icon: Radar },
   { title: "Edge", url: "/edge", icon: Gauge, fullOnly: true },
+  { title: "Predict", url: "/predict", icon: Sparkles, fullOnly: true },
   { title: "My Bets", url: "/my-bets", icon: Ticket, fullOnly: true },
   { title: "Stats", url: "/stats", icon: BarChart3, fullOnly: true },
   // Only rendered for administrators — see `visible` below.

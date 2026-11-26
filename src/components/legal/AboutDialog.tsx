@@ -9,7 +9,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { BUSINESS_NAME, LAST_UPDATED, LEGAL_LINKS, SUPPORT_EMAIL } from "@/lib/legal";
+import {
+  BUSINESS_NAME,
+  COMPANY_NAME,
+  COMPANY_REG_NO,
+  LAST_UPDATED,
+  LEGAL_LINKS,
+  SUPPORT_EMAIL,
+} from "@/lib/legal";
 
 export const POLICIES_PDF = "/octoodds-policies.pdf";
 
@@ -72,7 +79,10 @@ export function AboutDialog({ trigger }: { trigger?: ReactNode }) {
             </a>
             <p className="text-[11px] text-muted-foreground">Updated {LAST_UPDATED}</p>
           </div>
-          <p className="text-[11px] text-muted-foreground">Questions? {SUPPORT_EMAIL}</p>
+          <p className="text-[11px] text-muted-foreground">
+            Operated by {COMPANY_NAME} (company no. {COMPANY_REG_NO}), Zambia. Questions?{" "}
+            {SUPPORT_EMAIL}
+          </p>
         </div>
       </DialogContent>
     </Dialog>

@@ -1,5 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { BUSINESS_NAME, DATA_LAW, MIN_AGE, SUPPORT_EMAIL } from "@/lib/legal";
+import {
+  BUSINESS_NAME,
+  COMPANY_ADDRESS,
+  COMPANY_NAME,
+  DATA_LAW,
+  MIN_AGE,
+  SUPPORT_EMAIL,
+} from "@/lib/legal";
 import { LegalLayout, LegalList, LegalSection } from "./LegalLayout";
 
 export function PrivacyContent() {
@@ -16,7 +23,8 @@ export function PrivacyContent() {
         <LegalList
           items={[
             <>
-              <b>Who is responsible:</b> {BUSINESS_NAME} is the controller of your data. Contact:{" "}
+              <b>Who is responsible:</b> {COMPANY_NAME}, which operates {BUSINESS_NAME}, is the
+              controller of your data. Registered office: {COMPANY_ADDRESS}. Contact:{" "}
               {SUPPORT_EMAIL}.
             </>,
             <>
@@ -105,10 +113,10 @@ export function PrivacyContent() {
           ]}
         />
         <p>
-          Odds data comes from third-party sources, and no personal data about you is sent to them.
-          Our servers or these providers may be located outside your country, so your data may be
-          transferred abroad. We use providers that apply appropriate security, and we only send
-          what is necessary.
+          Odds and match-results data come from third-party sources (such as TheSportsDB and
+          OddsRelay), and no personal data about you is sent to them. Our servers or these providers
+          may be located outside your country, so your data may be transferred abroad. We use
+          providers that apply appropriate security, and we only send what is necessary.
         </p>
       </LegalSection>
 

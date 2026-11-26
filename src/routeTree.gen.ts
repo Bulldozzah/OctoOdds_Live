@@ -17,6 +17,7 @@ import { Route as EdgeRouteImport } from './routes/edge'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyBetsRouteImport } from './routes/my-bets'
 import { Route as PayRouteImport } from './routes/pay'
+import { Route as PredictRouteImport } from './routes/predict'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as SampleRouteImport } from './routes/sample'
@@ -65,6 +66,11 @@ const PayRoute = PayRouteImport.update({
   path: '/pay',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PredictRoute = PredictRouteImport.update({
+  id: '/predict',
+  path: '/predict',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/my-bets': typeof MyBetsRoute
   '/pay': typeof PayRoute
+  '/predict': typeof PredictRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/sample': typeof SampleRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/my-bets': typeof MyBetsRoute
   '/pay': typeof PayRoute
+  '/predict': typeof PredictRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/sample': typeof SampleRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/my-bets': typeof MyBetsRoute
   '/pay': typeof PayRoute
+  '/predict': typeof PredictRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/sample': typeof SampleRoute
@@ -164,6 +173,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-bets'
     | '/pay'
+    | '/predict'
     | '/privacy'
     | '/refunds'
     | '/sample'
@@ -181,6 +191,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-bets'
     | '/pay'
+    | '/predict'
     | '/privacy'
     | '/refunds'
     | '/sample'
@@ -198,6 +209,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/my-bets'
     | '/pay'
+    | '/predict'
     | '/privacy'
     | '/refunds'
     | '/sample'
@@ -216,6 +228,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MyBetsRoute: typeof MyBetsRoute
   PayRoute: typeof PayRoute
+  PredictRoute: typeof PredictRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundsRoute: typeof RefundsRoute
   SampleRoute: typeof SampleRoute
@@ -283,6 +296,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/predict': {
+      id: '/predict'
+      path: '/predict'
+      fullPath: '/predict'
+      preLoaderRoute: typeof PredictRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -344,6 +364,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MyBetsRoute: MyBetsRoute,
   PayRoute: PayRoute,
+  PredictRoute: PredictRoute,
   PrivacyRoute: PrivacyRoute,
   RefundsRoute: RefundsRoute,
   SampleRoute: SampleRoute,

@@ -6,6 +6,7 @@ import {
   Loader2,
   Lock,
   LockOpen,
+  RefreshCw,
   ShieldCheck,
   User as UserIcon,
   X,
@@ -23,6 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/lib/auth";
+import { fetchApiUsage, type ApiUsage, type FeedUsage } from "@/lib/usage-api";
 import {
   hasPaidAccess,
   supabase,
@@ -171,6 +173,7 @@ export function Admin() {
       </section>
 
       <PaywallCard />
+      <ApiUsageCard />
 
       {error ? (
         <section className="rounded-md bg-card px-4 py-10 text-center shadow-card">
@@ -307,6 +310,100 @@ function MemberRow({
  * status on profiles is never touched, so turning the paywall back on restores
  * exactly who had paid before.
  */
+function ApiUsageCard() {
+  const { session } = useAuth();
+  const token = session?.access_token ?? "";
+  const [usage, setUsage] = useState<ApiUsage | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setBusy(true);
+    setError("");
+    try {
+      setUsage(await fetchApiUsage(token));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't read API usage.");
+    } finally {
+      setBusy(false);
+    }
+  }, [token]);
+  useEffect(() => {
+    if (token) void load();
+  }, [token, load]);
+
+  return (
+    <section className="overflow-hidden rounded-md bg-card shadow-card">
+      <div className="flex items-center gap-2 bg-panel-head px-3 py-2">
+        <h2 className="mr-auto text-[11px] font-bold uppercase tracking-wide text-secondary-foreground">
+          API usage · administrators only
+        </h2>
+        <button
+          onClick={() => void load()}
+          disabled={busy}
+          className="flex h-7 items-center gap-1 rounded border border-input px-2 text-[11px] font-bold uppercase text-secondary-foreground hover:bg-muted disabled:opacity-50"
+        >
+          {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+          Refresh
+        </button>
+      </div>
+      {error && <p className="px-3 py-3 text-sm text-destructive">{error}</p>}
+      <div className="grid gap-3 p-3 sm:grid-cols-2">
+        {usage?.feeds.map((f) => (
+          <FeedUsageTile key={f.name} feed={f} />
+        ))}
+        {!usage && !error && <p className="text-sm text-muted-foreground">Loading…</p>}
+      </div>
+      <p className="border-t px-3 py-2 text-[11px] text-muted-foreground">
+        Reading usage is free. TheSportsDB has no usage meter (its limit is 30 or 100 requests a
+        minute depending on plan).
+        {usage && ` Checked ${new Date(usage.checkedAt).toLocaleTimeString("en-GB")}.`}
+      </p>
+    </section>
+  );
+}
+
+function FeedUsageTile({ feed }: { feed: FeedUsage }) {
+  const pct =
+    feed.limit && feed.used != null
+      ? Math.min(100, Math.round((feed.used / feed.limit) * 100))
+      : null;
+  const low = feed.limit && feed.remaining != null && feed.remaining / feed.limit < 0.15;
+  return (
+    <div className="rounded-md border p-3">
+      <p className="text-[11px] font-bold uppercase text-secondary-foreground">{feed.name}</p>
+      {!feed.configured ? (
+        <p className="mt-1 text-sm text-muted-foreground">No key set on the server.</p>
+      ) : feed.error ? (
+        <p className="mt-1 text-sm text-destructive">{feed.error}</p>
+      ) : (
+        <>
+          <p
+            className={`mt-1 font-display text-2xl font-black tabular-nums ${low ? "text-down" : ""}`}
+          >
+            {feed.remaining?.toLocaleString("en-US") ?? "—"}
+            <span className="ml-1 text-xs font-semibold text-muted-foreground">left</span>
+          </p>
+          {pct != null && (
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
+              <div
+                className={`h-full rounded-full ${low ? "bg-down" : "bg-primary"}`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          )}
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            {feed.used != null && `${feed.used.toLocaleString("en-US")} used`}
+            {feed.limit != null && ` of ${feed.limit.toLocaleString("en-US")}`}
+            {feed.plan && ` · ${feed.plan} plan`}
+            {feed.resetsAt && ` · resets ${new Date(feed.resetsAt).toLocaleDateString("en-GB")}`}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function PaywallCard() {
   const { user, paywallEnabled, refreshSettings } = useAuth();
   const [busy, setBusy] = useState(false);

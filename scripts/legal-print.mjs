@@ -6,8 +6,8 @@
  */
 export const DOC = {
   title: "OctoOdds — Terms, Policies & Legal Information",
-  updated: "Last updated: 21 November 2026",
-  contact: "OctoOdds · support@octoodds.com",
+  updated: "Last updated: 24 November 2026",
+  contact: "OctoOdds · Macxion Tech Solutions Limited · support@octoodds.com",
   policies: [
     {
       title: "1. Terms & Conditions",
@@ -15,6 +15,7 @@ export const DOC = {
         {
           title: "What OctoOdds is",
           body: [
+            'OctoOdds is operated by Macxion Tech Solutions Limited, a private company limited by shares registered in the Republic of Zambia (company no. 120241010361), registered office 1/55504 Shantumbu, Lusaka South, Lusaka Province, Zambia. In these policies "we", "us" and "our" mean Macxion Tech Solutions Limited.',
             "OctoOdds is a subscription analytics and information service. It shows bookmaker odds from public data sources, helps you compare prices, and provides calculators for planning how a stake could be split across outcomes.",
             "We are not a bookmaker. We do not accept, place, hold or settle bets, we do not hold customer funds for betting, and we do not pay out winnings. Any bet you choose to place is placed by you, directly with a bookmaker of your choice, under that bookmaker's own rules and licence. Nothing on the service is betting, financial or investment advice, and nothing is a promise of profit.",
           ],
@@ -156,7 +157,7 @@ export const DOC = {
         {
           title: "Data protection & gathering notice",
           body: [
-            "When you register or use OctoOdds, we collect and process personal data about you. OctoOdds is the controller of your data; contact support@octoodds.com.",
+            "When you register or use OctoOdds, we collect and process personal data about you. Macxion Tech Solutions Limited, which operates OctoOdds, is the controller of your data. Registered office: 1/55504 Shantumbu, Lusaka South, Lusaka Province, Zambia. Contact: support@octoodds.com.",
             "We collect only what is listed below — no more than we need. We use it to create and secure your account, give you access to the tools you paid for, keep your saved work, and handle payments and support. We use it for nothing else.",
             "You give consent by ticking the box when you register, and you may withdraw it by asking us to delete your account. Providing data is voluntary, but without a name and email we cannot create an account.",
           ],
@@ -184,7 +185,7 @@ export const DOC = {
           title: "Who we share it with",
           body: [
             "Only the providers needed to run the service, and only what each needs: Supabase, which provides our database and sign-in and stores your account and saved work; Railway, which hosts the application and its server logs; our payment provider, which receives your mobile number and the amount to request and confirm your payment; and authorities or courts where the law requires it, or to protect our rights, other users or the public.",
-            "Odds data comes from third-party sources, and no personal data about you is sent to them. Our servers or these providers may be located outside your country, so your data may be transferred abroad. We use providers that apply appropriate security, and we only send what is necessary.",
+            "Odds and match-results data come from third-party sources (such as TheSportsDB and OddsRelay), and no personal data about you is sent to them. Our servers or these providers may be located outside your country, so your data may be transferred abroad. We use providers that apply appropriate security, and we only send what is necessary.",
           ],
         },
         {
@@ -202,7 +203,7 @@ export const DOC = {
         {
           title: "Your rights",
           body: [
-            "Under the Data Protection Act No. 3 of 2023 of Zambia and similar laws, you may ask us to: tell you what personal data we hold about you and give you a copy; correct anything that is wrong or out of date; delete your data and close your account; or stop or restrict how we use your data, and withdraw your consent at any time.",
+            "Under the Data Protection Act No. 3 of 2021 of Zambia and similar laws, you may ask us to: tell you what personal data we hold about you and give you a copy; correct anything that is wrong or out of date; delete your data and close your account; or stop or restrict how we use your data, and withdraw your consent at any time.",
             "Email support@octoodds.com from your account email address. We may need to confirm it is you first. Withdrawing consent or deleting your account ends your access and does not entitle you to a refund. If you are unhappy with how we handle your data, you may also complain to your national data protection authority.",
           ],
         },

@@ -23,6 +23,8 @@ export interface ScanSnapshot {
 
 export interface ScannerState {
   mode: "league" | "date";
+  /** "world" = The Odds API (international leagues); "africa" = OddsRelay (African leagues). */
+  feed: "world" | "africa";
   /** SCAN_SPORTS id, or "all" for every 3-way sport. */
   sport: string;
   /** Odds API league key, e.g. "soccer_epl". */
@@ -30,6 +32,8 @@ export interface ScannerState {
   date: string;
   /** Odds API league keys for the date scan. Empty until the league list loads. */
   leagueIds: string[];
+  /** Odds API league keys for a full account's league scan (several allowed). */
+  leaguePicks: string[];
   /** Specific bookmakers; empty = every book in the region. */
   books: string[];
   region: Region;
@@ -43,6 +47,8 @@ export interface ScannerState {
   rangeTo: string;
   oddsSource: "same" | "best";
   scan: ScanSnapshot | null;
+  /** The last scan of the region that is not selected, restored when you switch back to it. */
+  parked: Partial<Record<"world" | "africa", ScanSnapshot | null>>;
 }
 
 /** Same window as the server's shared cache — repeat scans inside it are free. */
@@ -50,10 +56,12 @@ export const CACHE_MS = 3 * 60 * 1000;
 
 export const defaultScannerState = (): ScannerState => ({
   mode: "date",
+  feed: "world",
   sport: "soccer",
   leagueId: "",
   date: "",
   leagueIds: [],
+  leaguePicks: [],
   books: [],
   region: "both",
   combine: 2,
@@ -66,6 +74,7 @@ export const defaultScannerState = (): ScannerState => ({
   rangeTo: "",
   oddsSource: "same",
   scan: null,
+  parked: {},
 });
 
 const KEY = "octoodds.scanner.state.v2";

@@ -75,6 +75,8 @@ import { fetchPlans } from "@/lib/plans-db";
 import { useAuth } from "@/lib/auth";
 import { FREE_LIMITS, untilText } from "@/lib/access";
 import { useFreeScans } from "@/lib/use-access";
+import { RELAY_LEAGUES, toRelayFeedGames } from "@/lib/oddsrelay";
+import { fetchRelayConfigured, fetchRelayScan } from "@/lib/oddsrelay-api";
 import { ComboCard, fmtDay, hhmm } from "./ComboCard";
 
 const PAGE = 30;
@@ -119,7 +121,7 @@ function allocateAcrossLeagues(games: Game[], limit: number): Game[] {
 
 export function Scanner() {
   const navigate = useNavigate();
-  const { session, tier } = useAuth();
+  const { session, tier, isAdmin } = useAuth();
   const token = session?.access_token ?? "";
   const free = tier === "free";
   const freeScans = useFreeScans();
@@ -133,6 +135,12 @@ export function Scanner() {
   // The key lives on the server; assume absent until it says otherwise so the
   // live controls never flash enabled.
   const [hasKey, setHasKey] = useState(false);
+  const [relayReady, setRelayReady] = useState(false);
+  const africa = s.feed === "africa";
+  // Whether the chosen region's odds feed is configured on the server.
+  const keyed = africa ? relayReady : hasKey;
+  const flagOf = (key: string) =>
+    (africa ? RELAY_LEAGUES.find((l) => l.key === key)?.flag : undefined) ?? leagueFlag(key);
   const [leagues, setLeagues] = useState<League[]>([]);
 
   useEffect(() => {
@@ -145,6 +153,9 @@ export function Scanner() {
     fetchOddsConfigured()
       .then(setHasKey)
       .catch(() => setHasKey(false));
+    fetchRelayConfigured()
+      .then(setRelayReady)
+      .catch(() => setRelayReady(false));
     // Saved bets, for the "already exposed" flag on each combo. A failure only
     // loses the warning, never the scan.
     fetchPlans()
@@ -159,9 +170,22 @@ export function Scanner() {
   // other-sport setting from a full account is folded back.
   useEffect(() => {
     if (!ready || !free) return;
-    if (s.mode !== "league" || s.sport !== "soccer")
-      setS((p) => ({ ...p, mode: "league", sport: "soccer", leagueId: "", leagueIds: [] }));
-  }, [ready, free, s.mode, s.sport]);
+    if (s.mode !== "league" || s.sport !== "soccer" || s.feed !== "world")
+      setS((p) => ({
+        ...p,
+        feed: "world",
+        mode: "league",
+        sport: "soccer",
+        leagueId: "",
+        leagueIds: [],
+        leaguePicks: [],
+      }));
+  }, [ready, free, s.mode, s.sport, s.feed]);
+  // African leagues are scanned one league list at a time, never by date.
+  useEffect(() => {
+    if (ready && s.feed === "africa" && s.mode !== "league")
+      setS((p) => ({ ...p, mode: "league" }));
+  }, [ready, s.feed, s.mode]);
 
   // The league list is free (no credits), but a token rotation must not
   // re-request it, so the token is read through a ref.
@@ -169,7 +193,17 @@ export function Scanner() {
   tokenRef.current = token;
   const hasToken = !!token;
   useEffect(() => {
-    if (!ready || !hasKey || !tokenRef.current) return;
+    if (!ready) return;
+    if (s.feed === "africa") {
+      const ls = RELAY_LEAGUES.map((l) => ({ key: l.key, title: l.title, sport: "soccer" }));
+      setLeagues(ls);
+      setS((p) => {
+        const kept = p.leaguePicks.filter((k) => ls.some((l) => l.key === k));
+        return { ...p, leaguePicks: kept.length ? kept : [ls[0]!.key] };
+      });
+      return;
+    }
+    if (!hasKey || !tokenRef.current) return;
     setLeagues([]);
     fetchLeagues(tokenRef.current, s.sport)
       .then((ls) => {
@@ -177,16 +211,20 @@ export function Scanner() {
         setS((p) => {
           const valid = (k: string) => ls.some((l) => l.key === k);
           const kept = p.leagueIds.filter(valid);
+          const picks = p.leaguePicks.filter(valid);
+          const leagueId = valid(p.leagueId) ? p.leagueId : (ls[0]?.key ?? "");
           return {
             ...p,
-            leagueId: valid(p.leagueId) ? p.leagueId : (ls[0]?.key ?? ""),
+            leagueId,
+            // League scans start from one league; date scans from every league.
+            leaguePicks: picks.length ? picks : leagueId ? [leagueId] : [],
             // No valid prior selection — scan every in-season league by default.
             leagueIds: kept.length ? kept : ls.map((l) => l.key),
           };
         });
       })
       .catch((e: Error) => toast.error("Couldn't load leagues", { description: e.message }));
-  }, [ready, hasKey, hasToken, s.sport]);
+  }, [ready, hasKey, hasToken, s.sport, s.feed]);
 
   const set = (patch: Partial<ScannerState>) => {
     setS((p) => ({ ...p, ...patch }));
@@ -285,13 +323,21 @@ export function Scanner() {
   }, [computed, s.scan, s.combine, s.oddsSource, s.minProfit]);
 
   const bookParam = s.books.map(apiBookKey).join(",");
-  const scanKey = `${
-    s.mode === "league"
-      ? `league:${s.leagueId}`
-      : `date:${s.date}:${[...s.leagueIds].sort().join(",")}`
+  // Full accounts may scan several leagues at once; free accounts get one.
+  const multi = !free;
+  const scanKey = `${africa ? "africa:" : ""}${
+    s.mode === "date"
+      ? `date:${s.date}:${[...s.leagueIds].sort().join(",")}`
+      : multi
+        ? `leagues:${[...s.leaguePicks].sort().join(",")}`
+        : `league:${s.leagueId}`
   }|${bookParam || s.region}`;
-  const creditCost =
-    (s.mode === "league" ? 1 : s.leagueIds.length) * creditsPerLeague(s.region, s.books);
+  const scanCount = s.mode === "date" ? s.leagueIds.length : multi ? s.leaguePicks.length : 1;
+  const creditCost = scanCount * creditsPerLeague(s.region, s.books);
+  // The Leagues card edits the date scan's list or the league scan's picks.
+  const picks = s.mode === "date" ? s.leagueIds : s.leaguePicks;
+  const setPicks = (ids: string[]) =>
+    set(s.mode === "date" ? { leagueIds: ids } : { leaguePicks: ids });
 
   const commit = (scan: ScanSnapshot) => {
     registerBookTitles(scan.bookTitles);
@@ -315,15 +361,15 @@ export function Scanner() {
     toast.success(`${games.length} demo games priced`, { description: "No API credits spent." });
   };
 
-  const scanLeague = async (refresh: boolean) => {
+  const scanLeague = async (refresh: boolean, leagueKey = s.leagueId) => {
     const r = await fetchLeagueOdds({
       accessToken: token,
-      sportKey: s.leagueId,
+      sportKey: leagueKey,
       regions: REGION_PARAM[s.region],
       bookmakers: bookParam,
       refresh,
     });
-    const league = { key: s.leagueId, title: leagueTitle(s.leagueId) };
+    const league = { key: leagueKey, title: leagueTitle(leagueKey) };
     const { games, bookTitles } = toFeedGames(r.games, league, r.fetchedAt);
     const upcoming = games.sort((a, b) => a.kickoff - b.kickoff).slice(0, MAX_GAMES);
     commit({
@@ -343,24 +389,25 @@ export function Scanner() {
   };
 
   /**
-   * Every selected league, restricted to the chosen local day, merged so
-   * pairing works across leagues. The feed only prices fixtures that haven't
-   * kicked off, so today's window starts at "now" — rounded to the minute so
-   * scans seconds apart share the server's cache.
+   * Every selected league, merged so pairing works across leagues. A date scan
+   * is restricted to the chosen local day: the feed only prices fixtures that
+   * haven't kicked off, so today's window starts at "now" — rounded to the
+   * minute so scans seconds apart share the server's cache. A multi-league
+   * scan takes every upcoming fixture.
    */
-  const scanDate = async (refresh: boolean) => {
+  const scanMany = async (refresh: boolean, byDate: boolean) => {
+    const keys = byDate ? s.leagueIds : s.leaguePicks;
     const midnight = parseDateKey(s.date);
     const end = new Date(midnight.getTime() + 24 * 3600 * 1000);
     const start = new Date(Math.floor(Math.max(+midnight, Date.now()) / 60_000) * 60_000);
     const settled = await Promise.allSettled(
-      s.leagueIds.map((k) =>
+      keys.map((k) =>
         fetchLeagueOdds({
           accessToken: token,
           sportKey: k,
           regions: REGION_PARAM[s.region],
           bookmakers: bookParam,
-          from: apiIso(start),
-          to: apiIso(end),
+          ...(byDate ? { from: apiIso(start), to: apiIso(end) } : {}),
           refresh,
         }),
       ),
@@ -373,7 +420,7 @@ export function Scanner() {
     // A merged scan is only as fresh as its oldest part.
     let oldest: number | null = null;
     settled.forEach((r, i) => {
-      const key = s.leagueIds[i]!;
+      const key = keys[i]!;
       if (r.status === "rejected") {
         failed.push(leagueTitle(key));
         return;
@@ -395,11 +442,13 @@ export function Scanner() {
         (reason?.reason as Error | undefined)?.message ?? "Every league request failed",
       );
     }
-    const games = allocateAcrossLeagues(all, MAX_DATE_POOL);
+    const games = allocateAcrossLeagues(all, byDate ? MAX_DATE_POOL : MAX_GAMES);
     commit({
-      source: "date",
+      source: byDate ? "date" : "league",
       key: scanKey,
-      label: `${fmtDay(midnight.getTime())} · ${s.leagueIds.length} leagues`,
+      label: byDate
+        ? `${fmtDay(midnight.getTime())} · ${keys.length} leagues`
+        : `${keys.length} leagues`,
       fetchedAt: oldest ?? Date.now(),
       games,
       bookTitles,
@@ -414,29 +463,55 @@ export function Scanner() {
       });
     } else if (all.length === 0) {
       toast.error(
-        s.date === today
-          ? "Nothing left to scan today — every fixture in these leagues has kicked off."
-          : "No games with 3-way odds on that date in the selected leagues.",
+        !byDate
+          ? "No upcoming games with 3-way odds in the selected leagues right now."
+          : s.date === today
+            ? "Nothing left to scan today — every fixture in these leagues has kicked off."
+            : "No games with 3-way odds on that date in the selected leagues.",
       );
     } else {
       toast.success(`${games.length} games priced`, {
-        description: `${s.leagueIds.length} leagues`,
+        description: `${keys.length} leagues`,
       });
     }
+  };
+
+  /** African leagues, from OddsRelay: every upcoming fixture in the ticked leagues. */
+  const scanAfrica = async (refresh: boolean) => {
+    const r = await fetchRelayScan({ accessToken: token, leagues: s.leaguePicks, refresh });
+    const { games, bookTitles } = toRelayFeedGames(r.games, r.fetchedAt);
+    const upcoming = allocateAcrossLeagues(games, MAX_GAMES);
+    commit({
+      source: "league",
+      key: scanKey,
+      label: `🌍 ${s.leaguePicks.length} African league${s.leaguePicks.length === 1 ? "" : "s"}`,
+      fetchedAt: r.fetchedAt,
+      games: upcoming,
+      bookTitles,
+      cached: r.cached,
+      fetched: games.length,
+    });
+    if (upcoming.length === 0)
+      toast.error("No upcoming games with 1X2 prices in these African leagues right now.");
+    else toast.success(`${upcoming.length} games priced`, { description: "African leagues" });
   };
 
   /** Scans spend from a paid quota, so they only ever run from a button. */
   const runScan = async (kind: "scan" | "force" | "demo") => {
     if (busy) return;
     if (kind === "demo") return scanDemo();
-    if (!hasKey) {
+    if (africa && free) {
+      toast.error("African leagues are part of full access");
+      return;
+    }
+    if (!keyed) {
       toast.error("No odds API key on the server", {
         description: "Use Demo to try the workflow.",
       });
       return;
     }
-    if (s.mode === "league" && !s.leagueId) {
-      toast.error("Pick a league first");
+    if (s.mode === "league" && (multi ? s.leaguePicks.length === 0 : !s.leagueId)) {
+      toast.error(multi ? "Select at least one league" : "Pick a league first");
       return;
     }
     if (free && kind === "force") return;
@@ -466,8 +541,12 @@ export function Scanner() {
     }
     setBusy(true);
     try {
-      if (s.mode === "league") await scanLeague(kind === "force");
-      else await scanDate(kind === "force");
+      const refresh = kind === "force";
+      if (africa) await scanAfrica(refresh);
+      else if (s.mode === "date") await scanMany(refresh, true);
+      else if (!multi) await scanLeague(refresh);
+      else if (s.leaguePicks.length === 1) await scanLeague(refresh, s.leaguePicks[0]);
+      else await scanMany(refresh, false);
     } catch (e) {
       toast.error("Scan failed", { description: (e as Error).message });
     } finally {
@@ -518,11 +597,6 @@ export function Scanner() {
               title="Answered from the server's shared cache — the odds API was not called"
             >
               From cache · no credits spent
-            </span>
-          )}
-          {scan?.credits != null && (
-            <span className="rounded bg-header-deep/70 px-2 py-1 text-[11px] font-bold tabular-nums">
-              {scan.credits} API credits left
             </span>
           )}
           <div className="flex rounded-md bg-header-deep/70 p-0.5">
@@ -648,12 +722,15 @@ export function Scanner() {
         </p>
       </section>
 
-      {ready && !hasKey && (
+      {ready && !keyed && (
         <p className="flex items-start gap-2 rounded-md border border-gold bg-gold/15 px-3 py-2 text-xs text-secondary-foreground">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-          No odds API key is configured on the server, so live scans are off. Add{" "}
-          <code className="rounded bg-card px-1">ODDS_API_KEY</code> to the server environment
-          (never a VITE_ variable), or press Demo to try the workflow with sample odds.
+          No odds API key is configured on the server for this region, so live scans are off. Add{" "}
+          <code className="rounded bg-card px-1">
+            {africa ? "ODDSRELAY_API_KEY" : "ODDS_API_KEY"}
+          </code>{" "}
+          to the server environment (never a VITE_ variable), or press Demo to try the workflow with
+          sample odds.
         </p>
       )}
 
@@ -662,11 +739,54 @@ export function Scanner() {
         <aside className="space-y-3">
           <Card title="Scan settings">
             <div className="space-y-3 p-3">
+              <Field label="Region">
+                <div className="flex rounded-md bg-muted p-0.5">
+                  {(
+                    [
+                      ["world", "International"],
+                      ["africa", "African"],
+                    ] as const
+                  ).map(([v, label]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      disabled={free && v === "africa"}
+                      title={
+                        free && v === "africa"
+                          ? "African leagues are part of full access"
+                          : undefined
+                      }
+                      onClick={() => {
+                        if (v === s.feed) return;
+                        // Each region keeps its own last scan: park this one, restore
+                        // the other region's (blank if it was never scanned).
+                        set({
+                          feed: v,
+                          scan: s.parked[v] ?? null,
+                          parked: { ...s.parked, [s.feed]: s.scan },
+                          sport: "soccer",
+                          mode: "league",
+                          leagueId: "",
+                          leagueIds: [],
+                          leaguePicks: [],
+                        });
+                      }}
+                      className={`h-8 flex-1 rounded text-xs font-bold uppercase disabled:opacity-50 ${
+                        s.feed === v ? "bg-primary text-primary-foreground" : "hover:bg-card"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </Field>
               <Field label="Sport">
                 <Select
                   value={s.sport}
-                  onValueChange={(v) => set({ sport: v, leagueId: "", leagueIds: [] })}
-                  disabled={!hasKey || free}
+                  onValueChange={(v) =>
+                    set({ sport: v, leagueId: "", leagueIds: [], leaguePicks: [] })
+                  }
+                  disabled={!keyed || free || africa}
                 >
                   <SelectTrigger className="h-9 bg-card font-semibold">
                     <SelectValue />
@@ -681,7 +801,7 @@ export function Scanner() {
                   </SelectContent>
                 </Select>
               </Field>
-              {s.mode === "league" ? (
+              {s.mode === "league" && multi ? null : s.mode === "league" ? (
                 <Field label="League">
                   <Select
                     value={s.leagueId}
@@ -694,7 +814,7 @@ export function Scanner() {
                     <SelectContent className="max-h-80">
                       {leagues.map((l) => (
                         <SelectItem key={l.key} value={l.key}>
-                          {leagueFlag(l.key)} {l.title}
+                          {flagOf(l.key)} {l.title}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -762,7 +882,7 @@ export function Scanner() {
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => void runScan("scan")}
-                  disabled={busy || !hasKey || (free && verdict?.ok === false)}
+                  disabled={busy || !keyed || (free && verdict?.ok === false)}
                   className="btn-cta h-9 flex-1 px-3 text-xs disabled:opacity-50"
                 >
                   {busy ? (
@@ -774,7 +894,7 @@ export function Scanner() {
                 </button>
                 <button
                   onClick={() => void runScan("force")}
-                  disabled={busy || !hasKey || free}
+                  disabled={busy || !keyed || free}
                   title={
                     free
                       ? "Force rescan is part of full access"
@@ -807,27 +927,26 @@ export function Scanner() {
                 </p>
               )}
               <p className="text-[11px] text-muted-foreground">
-                ~{creditCost} credit{creditCost === 1 ? "" : "s"} per live scan. Repeat scans within
-                3 minutes are served from cache for free.
+                {isAdmin &&
+                  !africa &&
+                  `~${creditCost} credit${creditCost === 1 ? "" : "s"} per live scan. `}
+                Repeat scans within 3 minutes are served from cache.
               </p>
             </div>
           </Card>
 
-          {s.mode === "date" && (
+          {(s.mode === "date" || multi) && (
             <Card
               title="Leagues"
               action={
                 <div className="flex gap-1">
                   <SmallButton
-                    onClick={() => set({ leagueIds: leagues.map((l) => l.key) })}
+                    onClick={() => setPicks(leagues.map((l) => l.key))}
                     disabled={leagues.length === 0}
                   >
                     Select all
                   </SmallButton>
-                  <SmallButton
-                    onClick={() => set({ leagueIds: [] })}
-                    disabled={s.leagueIds.length === 0}
-                  >
+                  <SmallButton onClick={() => setPicks([])} disabled={picks.length === 0}>
                     Clear
                   </SmallButton>
                 </div>
@@ -845,24 +964,20 @@ export function Scanner() {
                       className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] hover:bg-muted"
                     >
                       <Checkbox
-                        checked={s.leagueIds.includes(l.key)}
+                        checked={picks.includes(l.key)}
                         onCheckedChange={(c) =>
-                          set({
-                            leagueIds: c
-                              ? [...s.leagueIds, l.key]
-                              : s.leagueIds.filter((x) => x !== l.key),
-                          })
+                          setPicks(c ? [...picks, l.key] : picks.filter((x) => x !== l.key))
                         }
                       />
                       <span className="flex-1 truncate font-medium">
-                        {leagueFlag(l.key)} {l.title}
+                        {flagOf(l.key)} {l.title}
                       </span>
                     </label>
                   ))}
                 </div>
               )}
               <p className="border-t px-3 py-2 text-[11px] text-muted-foreground">
-                {s.leagueIds.length} selected · ~{creditCost} credits per scan
+                {picks.length} selected{isAdmin && !africa && ` · ~${creditCost} credits per scan`}
               </p>
             </Card>
           )}
@@ -1022,7 +1137,7 @@ export function Scanner() {
               <div className="mt-4 flex justify-center gap-2">
                 <button
                   onClick={() => void runScan("scan")}
-                  disabled={busy || !ready || !hasKey}
+                  disabled={busy || !ready || !keyed}
                   className="btn-cta h-10 px-5 text-sm disabled:opacity-50"
                 >
                   {busy ? (

@@ -1,6 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { SALE_PLAN } from "@/lib/supabase";
-import { BUSINESS_NAME, GOVERNING_LAW, MIN_AGE, SUPPORT_EMAIL } from "@/lib/legal";
+import {
+  BUSINESS_NAME,
+  COMPANY_NAME,
+  GOVERNING_LAW,
+  MIN_AGE,
+  OPERATOR_LINE,
+  SUPPORT_EMAIL,
+} from "@/lib/legal";
 import { LegalLayout, LegalList, LegalSection } from "./LegalLayout";
 
 export function TermsContent() {
@@ -10,6 +17,7 @@ export function TermsContent() {
       intro={`These Terms govern your use of the ${BUSINESS_NAME} website and software. By creating an account you confirm that you have read, understood and accepted them, together with our Privacy Policy, Cookie Policy and Refunds & Cancellation Policy.`}
     >
       <LegalSection title="1. What OctoOdds is">
+        <p>{OPERATOR_LINE}</p>
         <p>
           {BUSINESS_NAME} is a subscription analytics and information service. It shows bookmaker
           odds from public data sources, helps you compare prices, and provides calculators for
@@ -155,7 +163,7 @@ export function TermsContent() {
 
       <LegalSection title="13. Contact">
         <p>
-          {BUSINESS_NAME} · <b>{SUPPORT_EMAIL}</b>
+          {BUSINESS_NAME} · {COMPANY_NAME} · <b>{SUPPORT_EMAIL}</b>
         </p>
       </LegalSection>
     </LegalLayout>

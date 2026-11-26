@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { SALE_PLAN } from "@/lib/supabase";
-import { BUSINESS_NAME, SUPPORT_EMAIL } from "@/lib/legal";
+import { BUSINESS_NAME, COMPANY_NAME, SUPPORT_EMAIL } from "@/lib/legal";
 import { LegalLayout, LegalList, LegalSection } from "./LegalLayout";
 
 export function RefundsContent() {
   return (
     <LegalLayout
       title="Refunds, Returns, Chargebacks & Cancellation"
-      intro={`This policy covers what happens after you pay for ${BUSINESS_NAME}. Please read it before you buy. By paying you confirm you have read and accepted it.`}
+      intro={`This policy covers what happens after you pay for ${BUSINESS_NAME}, operated by ${COMPANY_NAME}. Please read it before you buy. By paying you confirm you have read and accepted it.`}
     >
       <LegalSection id="summary" title="In short">
         <LegalList
