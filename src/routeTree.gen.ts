@@ -25,6 +25,9 @@ import { Route as ScannerRouteImport } from './routes/scanner'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiZoykCallbackRouteImport } from './routes/api/zoyk-callback'
+import { Route as ApiMobileMatchupRouteImport } from './routes/api/mobile/matchup'
+import { Route as ApiMobileRelayScanRouteImport } from './routes/api/mobile/relay-scan'
+import { Route as ApiMobileUsageRouteImport } from './routes/api/mobile/usage'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -106,6 +109,21 @@ const ApiZoykCallbackRoute = ApiZoykCallbackRouteImport.update({
   path: '/api/zoyk-callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMobileMatchupRoute = ApiMobileMatchupRouteImport.update({
+  id: '/api/mobile/matchup',
+  path: '/api/mobile/matchup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMobileRelayScanRoute = ApiMobileRelayScanRouteImport.update({
+  id: '/api/mobile/relay-scan',
+  path: '/api/mobile/relay-scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMobileUsageRoute = ApiMobileUsageRouteImport.update({
+  id: '/api/mobile/usage',
+  path: '/api/mobile/usage',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -124,6 +142,9 @@ export interface FileRoutesByFullPath {
   '/stats': typeof StatsRoute
   '/terms': typeof TermsRoute
   '/api/zoyk-callback': typeof ApiZoykCallbackRoute
+  '/api/mobile/matchup': typeof ApiMobileMatchupRoute
+  '/api/mobile/relay-scan': typeof ApiMobileRelayScanRoute
+  '/api/mobile/usage': typeof ApiMobileUsageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -142,6 +163,9 @@ export interface FileRoutesByTo {
   '/stats': typeof StatsRoute
   '/terms': typeof TermsRoute
   '/api/zoyk-callback': typeof ApiZoykCallbackRoute
+  '/api/mobile/matchup': typeof ApiMobileMatchupRoute
+  '/api/mobile/relay-scan': typeof ApiMobileRelayScanRoute
+  '/api/mobile/usage': typeof ApiMobileUsageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -161,6 +185,9 @@ export interface FileRoutesById {
   '/stats': typeof StatsRoute
   '/terms': typeof TermsRoute
   '/api/zoyk-callback': typeof ApiZoykCallbackRoute
+  '/api/mobile/matchup': typeof ApiMobileMatchupRoute
+  '/api/mobile/relay-scan': typeof ApiMobileRelayScanRoute
+  '/api/mobile/usage': typeof ApiMobileUsageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -181,6 +208,9 @@ export interface FileRouteTypes {
     | '/stats'
     | '/terms'
     | '/api/zoyk-callback'
+    | '/api/mobile/matchup'
+    | '/api/mobile/relay-scan'
+    | '/api/mobile/usage'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -199,6 +229,9 @@ export interface FileRouteTypes {
     | '/stats'
     | '/terms'
     | '/api/zoyk-callback'
+    | '/api/mobile/matchup'
+    | '/api/mobile/relay-scan'
+    | '/api/mobile/usage'
   id:
     | '__root__'
     | '/'
@@ -217,6 +250,9 @@ export interface FileRouteTypes {
     | '/stats'
     | '/terms'
     | '/api/zoyk-callback'
+    | '/api/mobile/matchup'
+    | '/api/mobile/relay-scan'
+    | '/api/mobile/usage'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -236,6 +272,9 @@ export interface RootRouteChildren {
   StatsRoute: typeof StatsRoute
   TermsRoute: typeof TermsRoute
   ApiZoykCallbackRoute: typeof ApiZoykCallbackRoute
+  ApiMobileMatchupRoute: typeof ApiMobileMatchupRoute
+  ApiMobileRelayScanRoute: typeof ApiMobileRelayScanRoute
+  ApiMobileUsageRoute: typeof ApiMobileUsageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -352,6 +391,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiZoykCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mobile/matchup': {
+      id: '/api/mobile/matchup'
+      path: '/api/mobile/matchup'
+      fullPath: '/api/mobile/matchup'
+      preLoaderRoute: typeof ApiMobileMatchupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mobile/relay-scan': {
+      id: '/api/mobile/relay-scan'
+      path: '/api/mobile/relay-scan'
+      fullPath: '/api/mobile/relay-scan'
+      preLoaderRoute: typeof ApiMobileRelayScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mobile/usage': {
+      id: '/api/mobile/usage'
+      path: '/api/mobile/usage'
+      fullPath: '/api/mobile/usage'
+      preLoaderRoute: typeof ApiMobileUsageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -372,6 +432,9 @@ const rootRouteChildren: RootRouteChildren = {
   StatsRoute: StatsRoute,
   TermsRoute: TermsRoute,
   ApiZoykCallbackRoute: ApiZoykCallbackRoute,
+  ApiMobileMatchupRoute: ApiMobileMatchupRoute,
+  ApiMobileRelayScanRoute: ApiMobileRelayScanRoute,
+  ApiMobileUsageRoute: ApiMobileUsageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
